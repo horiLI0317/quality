@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>品質管理平台</title>
+<meta name="claude:search" content="品質管理平台的假資料原型。可用測試角色進入，新增、編輯、查詢、統計與匯出 A 個管業績紀錄；資料不儲存。">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#f4f7f2;--card:#fff;--ink:#1d2b1f;--line:#c5d3bd;--head:#bfd7ae;--main:#2f6a32;--bad:#f0b4b0;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111812;--card:#1a241b;--ink:#e5eee3;--line:#384a39;--head:#2f4a2c;--main:#8fd08f;--bad:#7a2f2b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111812;--card:#1a241b;--ink:#e5eee3;--line:#384a39;--head:#2f4a2c;--main:#8fd08f;--bad:#7a2f2b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Noto Sans TC",sans-serif}
+main{max-width:980px;margin:auto;padding:16px}h1{font-size:21px}h2{font-size:17px}
+.wrap{overflow-x:auto;background:var(--card)}table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:right}th{background:var(--head)}td:nth-child(-n+2){text-align:left}.bad{background:var(--bad)}
+button,input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink)}
+button{cursor:pointer;border-color:var(--main);color:var(--main)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:end}label{font-size:13px}label>*{display:block;width:150px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>品質管理平台</h1>
+<p id="net" aria-live="polite"></p>
+<section id="login"><h2>請以 Google 帳號登入</h2><div id="gbtn"></div></section>
+<section id="home" hidden><div class="row"><button id="go1">每月家電訪紀錄抽查</button><button id="go2">彈性辦公資格考核</button><button id="go">A 個管業績紀錄</button><button id="acBtn">帳號管理</button><button id="out">登出</button></div></section>
+<section id="ac" hidden><h2>帳號管理</h2>
+<form id="af"><div class="row"><label>姓名<input name="name" required></label><label>員工編號<input name="code" required></label><label>Gmail<input type="email" name="email" required></label><label>角色<select name="role" id="ar"></select></label><button>新增帳號</button></div></form>
+<p id="am" aria-live="polite"></p><div class="wrap"><table><thead><tr><th>姓名</th><th>員工編號</th><th>Gmail</th><th>角色</th><th>操作</th></tr></thead><tbody id="at"></tbody></table></div></section>
+<section id="perf" hidden>
+<div class="row"><label>申報月份<input type="month" id="m" value="2026-08"></label><label>區域<select id="area"><option value="">全部</option><option>新莊</option><option>板橋</option></select></label><label>姓名或員工編號<input id="q"></label><button id="add">新增紀錄</button><button id="csv">匯出 CSV</button></div>
+<form id="f" hidden><div class="row">
+<label>月份<input type="month" name="month" required></label><label>區域<select name="area"><option>新莊</option><option>板橋</option></select></label>
+<label>員工編號<input name="code" required></label><label>個管姓名<input name="name" required></label>
+<label>案量<input type="number" min="0" name="load" required></label><label>AA01 家訪件數<input type="number" min="0" name="a1" required></label>
+<label>AA02 電訪全部件數<input type="number" min="0" name="a2" required></label><label>本月新案<input type="number" min="0" name="fresh" required></label></div>
+<p id="pv" aria-live="polite"></p><div class="row"><button>儲存紀錄</button><button type="button" id="cancel">取消</button></div></form>
+<div class="wrap"><table><thead><tr><th>區域</th><th>個管</th><th>案量</th><th>AA01</th><th>AA02</th><th>AA02*90%</th><th>總數</th><th>金額</th><th>本月新案</th><th id="opH">操作</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p>AA01＋AA02 超過 120 件時，超過的電訪件數以 360 元計。案量與總數不一致時標紅。</p>
+<h2>區域統計</h2><div class="wrap"><table><thead><tr><th>區域</th><th>人數</th><th>總數</th><th>金額</th><th>本月新案</th></tr></thead><tbody id="st"></tbody></table></div>
+<p id="msg" aria-live="polite"></p>
+</section>
+<section id="insp" hidden><h2>每月家電訪紀錄抽查</h2>
+<p id="isum"></p>
+<div class="row"><label>抽查月份<input type="month" id="im" value="2026-12"></label><label>個管<input id="iw"></label><label>個案姓名<input id="ic"></label><label>訪視方式<select id="iway"><option value="">全部</option><option>家訪</option><option>電訪</option></select></label><label>整體結果<select id="ires"><option value="">全部</option><option>通過</option><option>待改善</option><option>不合格</option></select></label><button id="iadd">新增抽查</button><button id="icsv">匯出 CSV</button></div>
+<form id="if" hidden></form>
+<div class="wrap"><table><thead><tr><th>抽查日期</th><th>個管</th><th>個案</th><th>方式</th><th>符合率</th><th>結果</th><th>狀態</th><th>操作</th></tr></thead><tbody id="itb"></tbody></table></div>
+<h2>個管統計</h2><div class="wrap"><table><thead><tr><th>個管</th><th>件數</th><th>平均符合率</th><th>待改善</th><th>不合格</th></tr></thead><tbody id="ist"></tbody></table></div>
+<div id="iset"><h2>抽查指標設定</h2><label>部分符合計分<select id="ipart"><option value="0">0 分</option><option value="0.5">0.5 分</option></select></label><div id="ilist"></div><div class="row"><button id="inew">新增指標</button></div></div>
+<p id="imsg" aria-live="polite"></p></section>
+<section id="sum" hidden></section>
+<section id="flex" hidden><h2>彈性辦公資格考核</h2>
+<details><summary>考核辦法</summary><p>每月考核一次，四項全數達標才取得或續享次月資格：訪案率 90% 以上（實訪÷（應訪－主管確認排除件數））；計畫逾期與異常退件均為 0；上班時間非外勤時段無失聯，公務訊息原則上 15～30 分鐘內回覆，騎車或訪視中則結束後立即回覆；無重大疏失、有效客訴或因個人疏忽需主管介入。高風險或重大爭議個案主動回報共同研議，不列為疏失。</p><p>取得資格者每週至少進辦 1 天；固定會議、教育訓練、交辦實體業務與重大案件討論須準時到場。未通過者次月全時進辦，達標後再申請。期間發生失聯、重大疏失或未達標，主管可暫停或取消資格。</p></details>
+<div class="row"><label>考核月份<input type="month" id="xm" value="2026-12"></label><label>受評人員（清空月份可看歷月）<input id="xw"></label><label>通過狀態<select id="xp"><option value="">全部</option><option>通過</option><option>未通過</option></select></label><button id="xadd">新增考核</button><button id="xcsv">匯出 CSV</button></div>
+<form id="xf" hidden></form>
+<div class="wrap"><table><thead><tr><th>月份</th><th>受評人員</th><th>訪案率</th><th>結果</th><th>狀態</th><th>本人確認</th><th>資格異動</th><th>操作</th></tr></thead><tbody id="xt"></tbody></table></div>
+<p id="xmsg" aria-live="polite"></p></section>
+<section id="sheet" hidden></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),f=$('#f');
+let role,editId=null,id=0;
+const mk=(area,code,name,load,a1,a2,fresh)=>({id:++id,month:'2026-08',area,code,name,load,a1,a2,fresh,p1:1700,p2:400,p3:360,cap:120});
+let data=[mk('新莊','T001','測試甲',74,12,66,0),mk('新莊','T002','測試乙',53,5,18,0),mk('新莊','T003','測試丙',32,13,43,6),mk('板橋','T004','測試丁',144,19,126,2),mk('板橋','T005','測試戊',109,15,94,5),mk('板橋','T006','測試己',50,1,47,1)];
+function calc(r){const total=r.a1+r.a2,dis=Math.min(r.a2,Math.max(0,total-r.cap)),full=r.a2-dis;return{total,dis,full,money:r.a1*r.p1+full*r.p2+dis*r.p3}}
+const can=()=>role==='owner'||role==='boss';
+let users=[{name:'測試主管',code:'S001',email:'boss@example.com',role:'主管'},{name:'測試甲',code:'T001',email:'t001@example.com',role:'個管'}];
+function accounts(){
+ const t=$('#at');t.textContent='';
+ for(const u of users){
+  const td=row(t,[u.name,u.code,u.email,u.role]).insertCell();
+  if(role!=='owner'&&u.role==='主管')continue;
+  const b=document.createElement('button');b.textContent='移除';
+  b.onclick=()=>{if(b.textContent==='移除')b.textContent='確認移除';else{users=users.filter(x=>x!==u);accounts()}};td.append(b);
+ }
+}
+$('#acBtn').onclick=()=>{$('#ac').hidden=false;$('#ar').innerHTML=role==='owner'?'<option>主管</option><option>個管</option>':'<option>個管</option>';$('#am').textContent='';accounts()};
+$('#af').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ if(users.some(u=>u.code===d.code||u.email.toLowerCase()===d.email.toLowerCase())){$('#am').textContent='員工編號或 Gmail 已經存在。';return}
+ users.push(d);e.target.reset();$('#am').textContent='已新增';accounts()};
+const shown=()=>data.filter(r=>(can()||r.code===role)&&r.month===$('#m').value&&(!$('#area').value||r.area===$('#area').value)&&(r.name+r.code).toLowerCase().includes($('#q').value.trim().toLowerCase()));
+function row(tb,cells){const tr=tb.insertRow();cells.forEach(c=>tr.insertCell().textContent=c);return tr}
+const sum=(a,fn)=>a.reduce((s,r)=>s+fn(r),0);
+const stats=a=>[sum(a,r=>calc(r).total),sum(a,r=>calc(r).money),sum(a,r=>r.fresh)];
+function render(){
+ const list=shown(),tb=$('#tb');tb.textContent='';$('#opH').hidden=!can();$('#add').hidden=!can();
+ for(const r of list){
+  const c=calc(r),tr=row(tb,[r.area,r.name+'（'+r.code+'）',r.load,r.a1,c.full,c.dis||'',c.total,c.money,r.fresh]);
+  if(r.load!==c.total){tr.cells[2].className='bad';tr.cells[2].title='案量與總數不一致'}
+  if(!can())continue;
+  const td=tr.insertCell(),e=document.createElement('button'),d=document.createElement('button');
+  e.textContent='編輯';e.onclick=()=>openPerf(r);d.textContent='刪除';
+  d.onclick=()=>{if(d.textContent==='刪除')d.textContent='確認刪除';else{data=data.filter(x=>x!==r);render()}};
+  td.append(e,' ',d);
+ }
+ if(list.length){const s=stats(list);row(tb,['合計','',sum(list,r=>r.load),sum(list,r=>r.a1),sum(list,r=>calc(r).full),sum(list,r=>calc(r).dis),...s])}
+ else row(tb,['這個條件沒有紀錄']);
+ const st=$('#st');st.textContent='';
+ for(const a of new Set(list.map(r=>r.area))){const g=list.filter(r=>r.area===a);row(st,[a,g.length,...stats(g)])}
+}
+function openPerf(r){editId=r?r.id:null;f.reset();f.month.value=$('#m').value;if(r)for(const el of f.elements)if(el.name)el.value=r[el.name];$('#pv').textContent='';f.hidden=false;f.scrollIntoView()}
+const read=()=>{const d=Object.fromEntries(new FormData(f));for(const k of['load','a1','a2','fresh'])d[k]=Number(d[k]);d.code=d.code.trim();return d};
+f.oninput=()=>{const c=calc({...read(),p1:1700,p2:400,p3:360,cap:120});$('#pv').textContent=`總數 ${c.total}，九折 ${c.dis} 件，金額 ${c.money} 元`};
+f.onsubmit=e=>{e.preventDefault();const d=read(),old=data.find(r=>r.id===editId);
+ if(data.some(r=>r!==old&&r.month===d.month&&r.code===d.code)){$('#pv').textContent='這位個管本月已有紀錄，請改用「編輯」。';return}
+ if(old)Object.assign(old,d);else data.push({id:++id,p1:1700,p2:400,p3:360,cap:120,...d});
+ f.hidden=true;$('#m').value=d.month;render()};
+$('#cancel').onclick=()=>f.hidden=true;$('#add').onclick=()=>openPerf();
+['#m','#area','#q'].forEach(s=>$(s).oninput=render);
+document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{role=b.dataset.role;$('#login').hidden=true;$('#home').hidden=false;$('#acBtn').hidden=!can()});
+$('#go').onclick=()=>{$('#perf').hidden=false;render()};
+$('#out').onclick=()=>{role=null;f.hidden=true;$('#tb').textContent=$('#st').textContent='';$('#home').hidden=$('#perf').hidden=$('#ac').hidden=true;$('#login').hidden=false};
+$('#csv').onclick=async()=>{
+ const esc=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+ const rows=[['月份','區域','員工編號','個管','案量','AA01','AA02','AA02*90%','總數','金額','本月新案'],...shown().map(r=>{const c=calc(r);return[r.month,r.area,r.code,r.name,r.load,r.a1,c.full,c.dis,c.total,c.money,r.fresh]})];
+ const text='\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n');
+ try{const d=await window.claude?.use('downloads');if(!d)throw 0;await d.save({filename:'A個管業績_'+$('#m').value+'.csv',data:text})}
+ catch(e){$('#msg').textContent='未能匯出。請在已發布的頁面中操作，並允許下載。'}
+};
+</script>
+<style>#if label,#ilist input[type=text]{max-width:100%}#if .item{border-top:1px solid var(--line);padding:8px 0}#if .item>*{display:inline-block;margin-right:8px}textarea{font:inherit;width:260px;max-width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)}@media print{body.pr main>:not(#sheet){display:none!important}}</style>
+<script>
+const WORKERS=['測試甲','測試乙','測試丙','測試丁','測試戊','測試己'],OPT=['符合','部分符合','不符合','不適用'];
+let inds=['訪視依規定時限完成','紀錄內容完整，包含個案狀況、照顧者狀況與服務使用情形','問題評估與照顧計畫目標一致','服務項目與給付額度使用情形有確實核對','異常狀況或需求變化有追蹤與處理紀錄','與家屬、B 單位或照管專員的溝通有完整紀錄','下次訪視時間或後續追蹤事項明確','紀錄於規定期限內完成登打，無逾期'].map(t=>({t,on:true}));
+// key, label, type or options
+const FIELDS=[['ym','抽查年月','month'],['date','抽查日期','date'],['by','抽查人','text'],['w','被抽查個管',WORKERS],['c','個案姓名','text'],['way','訪視方式',['家訪','電訪']],['vdate','訪視日期','date'],['done','紀錄完成日期','date'],['type','訪視類型',['新案','複評','重新擬定','共訪','一般追蹤','其他']],['res','整體結果',['通過','待改善','不合格']],['miss','缺失說明','area'],['tip','改善建議','area'],['due','改善期限','date'],['rdate','複查日期','date'],['rres','複查結果','text'],['state','目前狀態',['待改善','待複查','已結案']]];
+const NEED=['ym','date','by','c','vdate'];
+let recs=[{id:1,ym:'2026-12',date:'2026-12-10',by:'測試主管',w:'測試甲',c:'假個案一',way:'家訪',vdate:'2026-12-02',done:'2026-12-03',type:'一般追蹤',res:'通過',state:'已結案',items:inds.map(i=>({t:i.t,v:'符合',n:''}))},{id:2,ym:'2026-12',date:'2026-12-11',by:'測試主管',w:'測試丁',c:'假個案二',way:'電訪',vdate:'2026-12-04',done:'2026-12-09',type:'複評',res:'待改善',state:'待改善',due:'2026-12-31',items:inds.map((i,k)=>({t:i.t,v:k===7?'不符合':'符合',n:''}))}];
+let cur=null;
+const pct=r=>{const a=r.items.filter(i=>i.v!=='不適用');return a.length?Math.round(a.reduce((s,i)=>s+(i.v==='符合'?1:i.v==='部分符合'?Number($('#ipart').value):0),0)/a.length*1000)/10:null};
+const show=p=>p===null?'—':p+'%';
+const mine=r=>can()||r.w===(users.find(u=>u.code===role)||{}).name;
+const ilist=()=>recs.filter(r=>mine(r)&&r.ym===$('#im').value&&r.w.includes($('#iw').value.trim())&&r.c.includes($('#ic').value.trim())&&(!$('#iway').value||r.way===$('#iway').value)&&(!$('#ires').value||r.res===$('#ires').value));
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function act(td,text,fn){const b=el('button',text,td);b.type='button';b.onclick=()=>fn(b);return b}
+function draw(){
+ const list=ilist(),tb=$('#itb');tb.textContent='';
+ $('#iadd').hidden=$('#iset').hidden=!can();
+ $('#isum').textContent=`本月抽查 ${list.length} 件，待改善 ${list.filter(r=>r.res==='待改善').length} 件，不合格 ${list.filter(r=>r.res==='不合格').length} 件（依目前篩選）`;
+ for(const r of list){
+  const td=row(tb,[r.date,r.w,r.c,r.way,show(pct(r)),r.res,r.state]).insertCell();
+  act(td,'抽查表',()=>view(r));
+  if(can()){act(td,'編輯',()=>edit(r));act(td,'刪除',b=>{if(b.textContent==='刪除')b.textContent='確認刪除';else{recs=recs.filter(x=>x!==r);draw()}})}
+ }
+ if(!list.length)row(tb,['這個條件沒有紀錄']);
+ const st=$('#ist');st.textContent='';
+ for(const w of new Set(list.map(r=>r.w))){const g=list.filter(r=>r.w===w),p=g.map(pct).filter(x=>x!==null);row(st,[w,g.length,show(p.length?Math.round(p.reduce((a,b)=>a+b,0)/p.length*10)/10:null),g.filter(r=>r.res==='待改善').length,g.filter(r=>r.res==='不合格').length])}
+}
+function edit(r){
+ cur=r;const f=$('#if');f.textContent='';f.hidden=false;$('#sheet').hidden=true;
+ const box=el('div','',f);box.className='row';
+ for(const[k,l,t]of FIELDS){
+  const lb=el('label',l,box),i=el(Array.isArray(t)?'select':t==='area'?'textarea':'input','',lb);i.name=k;
+  if(Array.isArray(t))t.forEach(o=>el('option',o,i));else if(t!=='area')i.type=t;
+  i.required=NEED.includes(k);i.value=r?r[k]||'':k==='ym'?$('#im').value:Array.isArray(t)?t[0]:'';
+ }
+ (r?r.items:inds.filter(i=>i.on).map(i=>({t:i.t,v:'',n:''}))).forEach((it,n)=>{
+  const d=el('div','',f);d.className='item';el('span',(n+1)+'. '+it.t,d);
+  const s=el('select','',d);s.required=true;s.dataset.t=it.t;el('option','請選擇',s).value='';OPT.forEach(o=>el('option',o,s));s.value=it.v;
+  const note=el('input','',d);note.placeholder='備註';note.value=it.n;
+ });
+ const bar=el('div','',f);bar.className='row';el('button','儲存抽查',bar);act(bar,'取消',()=>f.hidden=true);f.scrollIntoView();
+}
+$('#if').onsubmit=e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+ d.items=[...f.querySelectorAll('.item')].map(x=>{const s=x.querySelector('select');return{t:s.dataset.t,v:s.value,n:x.querySelector('input').value}});
+ if(cur)Object.assign(cur,d);else recs.push({id:Date.now(),...d});f.hidden=true;$('#im').value=d.ym;draw()};
+function view(r){
+ const s=$('#sheet');s.textContent='';s.hidden=false;document.body.classList.add('pr');
+ el('h2','家電訪紀錄抽查表',s);
+ for(const[k,l]of FIELDS)el('div',l+'：'+(r[k]||'—'),s);
+ r.items.forEach((i,n)=>el('div',`${n+1}. ${i.t}：${i.v}${i.n?'（'+i.n+'）':''}`,s));
+ el('p','符合率：'+show(pct(r)),s);el('p','抽查人簽名：＿＿＿＿＿＿　個管簽名：＿＿＿＿＿＿',s);
+ act(s,'關閉抽查表',()=>{s.hidden=true;document.body.classList.remove('pr')});s.scrollIntoView();
+}
+function settings(){
+ const box=$('#ilist');box.textContent='';
+ inds.forEach(i=>{const d=el('div','',box);d.className='row';const t=el('input','',d);t.type='text';t.size=40;t.value=i.t;t.onchange=()=>{if(t.value.trim())i.t=t.value.trim();else t.value=i.t};act(d,i.on?'停用':'啟用',()=>{i.on=!i.on;settings()});if(!i.on)el('span','已停用',d)});
+}
+$('#inew').onclick=()=>{inds.push({t:'新指標（請修改名稱）',on:true});settings()};
+['#im','#iw','#ic','#iway','#ires','#ipart'].forEach(s=>$(s).oninput=draw);
+$('#iadd').onclick=()=>edit();
+const leave=()=>{$('#insp').hidden=$('#sheet').hidden=$('#if').hidden=true;document.body.classList.remove('pr')};
+$('#go1').onclick=()=>{$('#perf').hidden=$('#ac').hidden=true;$('#insp').hidden=false;settings();draw()};
+['#go','#acBtn','#out'].forEach(s=>$(s).addEventListener('click',leave));
+$('#go').addEventListener('click',()=>$('#ac').hidden=true);
+$('#icsv').onclick=async()=>{
+ const esc=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+ const rows=[[...FIELDS.map(x=>x[1]),'符合率','指標結果'],...ilist().map(r=>[...FIELDS.map(x=>r[x[0]]),show(pct(r)),r.items.map(i=>i.t+'='+i.v+(i.n?'（'+i.n+'）':'')).join('；')])];
+ try{const d=await window.claude?.use('downloads');if(!d)throw 0;await d.save({filename:'家電訪抽查_'+$('#im').value+'.csv',data:'\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n')})}
+ catch(e){$('#imsg').textContent='未能匯出，請允許下載後再試一次。'}
+};
+</script>
+<script>
+const YN=['無','有'],WHY=['個案住院','個案結案','拒訪且有電訪紀錄','系統或平台異常','天災停班課','其他'];
+const XF=[['ym','考核年月','month'],['w','受評人員',WORKERS],['day','每週固定進辦日',['週一','週二','週三','週四','週五']],['boss','考核主管','text'],['due','應訪視數','number'],['done','實際完成訪視數','number'],['ex','核准排除件數','number'],['why','特別因素','multi'],['whyNote','特別因素說明','text'],['ok','主管確認排除','check'],['late','逾期件數','number'],['ret','異常退件件數','number'],['lateNote','時效異常說明','text'],['lost','失聯紀錄',YN],['lostN','失聯次數','number'],['lostNote','聯繫備註','text'],['major','重大疏失',YN],['cmp','有效客訴',YN],['help','需主管介入',YN],['qNote','品質備註','text'],['comment','主管評語與建議','text']];
+const base={day:'週三',boss:'測試主管',ex:0,why:'',ok:'',late:0,ret:0,lost:'無',lostN:0,major:'無',cmp:'無',help:'無'};
+let fx=[{...base,ym:'2026-12',w:'測試甲',due:40,done:38,st:'已核定',sign:'測試主管',signDate:'2026-12-28',log:[]},{...base,ym:'2026-12',w:'測試丁',due:60,done:50,st:'待簽核',log:[]}],xc=null;
+const today=()=>new Date().toLocaleDateString('sv');
+function judge2(r){const n=r.due-(r.ok?+r.ex:0),p=n>0?r.done/n:0,bad=[];if(p<0.9)bad.push('訪案率');if(+r.late||+r.ret)bad.push('時效');if(r.lost==='有'||+r.lostN)bad.push('聯繫');if([r.major,r.cmp,r.help].includes('有'))bad.push('品質');return{n,pct:n>0?Math.floor(p*1000)/10+'%':'—',bad,res:bad.length?'未通過':'通過'}}
+const xlist=()=>fx.filter(r=>mine(r)&&(can()||r.st!=='草稿')&&(!$('#xm').value||r.ym===$('#xm').value)&&r.w.includes($('#xw').value.trim())&&(!$('#xp').value||judge2(r).res===$('#xp').value));
+function xdraw(){
+ const t=$('#xt');t.textContent='';$('#xadd').hidden=!can();
+ for(const r of xlist()){const j=judge2(r),td=row(t,[r.ym,r.w,j.pct,j.res+(j.bad.length?'（'+j.bad.join('、')+'）':''),r.st,r.seen||'未確認',r.stop||'—']).insertCell();
+  act(td,'考核表',()=>xview(r));
+  if(can()&&r.st!=='已核定'){act(td,'編輯',()=>xedit(r));
+   if(r.st==='草稿')act(td,'送簽',()=>{r.st='待簽核';r.log.push(today()+' 送簽');xdraw()});
+   else act(td,'簽核核定',b=>{if(b.textContent==='簽核核定')b.textContent='確認核定';else{r.st='已核定';r.sign=(users.find(u=>u.code==='S001')||{}).name||'主管';if(role==='owner')r.sign='最高管理者';r.signDate=today();r.log.push(today()+' 核定：'+r.sign);xdraw()}})}
+  if(can()&&r.st==='已核定'){act(td,'解鎖',()=>{r.st='草稿';r.sign=r.signDate=r.seen='';r.log.push(today()+' 解鎖');xdraw()});act(td,'暫停／取消',()=>xstop(r))}
+  if(!can()&&!r.seen)act(td,'本人確認',()=>{r.seen=today();xdraw()});
+ }
+ if(!t.rows.length)row(t,['這個條件沒有紀錄']);
+}
+function xstop(r){const f=$('#xf');f.textContent='';f.hidden=false;xc={stop:r};const b=el('div','',f);b.className='row';const s=el('select','',el('label','異動',b));s.name='kind';['暫停','取消'].forEach(o=>el('option',o,s));const i=el('input','',el('label','原因',b));i.name='reason';i.required=true;const d=el('input','',el('label','日期',b));d.name='date';d.type='date';d.value=today();d.required=true;el('button','儲存異動',b);act(b,'返回',()=>f.hidden=true);f.scrollIntoView()}
+function xedit(r){const f=$('#xf');f.textContent='';f.hidden=false;xc={rec:r};const box=el('div','',f);box.className='row';const v=r||{...base,ym:$('#xm').value||'2026-12'};
+ for(const[k,l,t]of XF){
+  if(t==='multi'){const s=el('fieldset','',box);el('legend',l,s);WHY.forEach(o=>{const lb=el('label','',s),c=el('input','',lb);c.type='checkbox';c.name=k;c.value=o;c.checked=(v[k]||'').split('、').includes(o);lb.append(o);c.style.cssText=lb.style.cssText='display:inline;width:auto'});continue}
+  const lb=el('label',l,box),i=el(Array.isArray(t)?'select':'input','',lb);i.name=k;
+  if(Array.isArray(t))t.forEach(o=>el('option',o,i));else i.type=t==='check'?'checkbox':t;
+  if(t==='check')i.checked=!!v[k];else{i.value=v[k]??(Array.isArray(t)?t[0]:'');if(t==='number'){i.min=0;i.required=true}if(k==='ym')i.required=true}
+ }
+ el('p','',f).id='xpv';el('button','儲存草稿',f);act(f,'取消',()=>f.hidden=true);f.scrollIntoView()}
+const xread=f=>{const d=new FormData(f),o=Object.fromEntries(d);o.why=d.getAll('why').join('、');o.ok=d.has('ok')?'是':'';return o};
+$('#xf').oninput=e=>{if(!xc.stop){const j=judge2(xread(e.currentTarget));$('#xpv').textContent=`訪案率 ${j.pct}，${j.res} ${j.bad.join('、')}`}};
+$('#xf').onsubmit=e=>{e.preventDefault();const f=e.target;
+ if(xc.stop){const o=Object.fromEntries(new FormData(f)),r=xc.stop;r.stop=`${o.date} ${o.kind}：${o.reason}`;r.log.push(r.stop)}
+ else{const o=xread(f),r=xc.rec,j=judge2(o),err=o.ex>0&&(!o.why||!o.whyNote.trim()||!o.ok)?'排除件數需勾選特別因素、填寫說明並經主管確認。':j.n<=0||+o.done>j.n?'請檢查應訪、實訪與排除件數。':fx.some(x=>x!==r&&x.ym===o.ym&&x.w===o.w)?'這位人員本月已有考核。':'';
+  if(err){$('#xpv').textContent=err;return}
+  if(r)Object.assign(r,o,{st:'草稿',seen:''});else fx.push({...o,st:'草稿',log:[today()+' 建立']})}
+ f.hidden=true;xdraw()};
+function xview(r){const s=$('#sheet'),j=judge2(r);s.textContent='';s.hidden=false;document.body.classList.add('pr');el('h2','彈性辦公資格考核表',s);
+ for(const[k,l]of XF)el('div',l+'：'+(k==='ym'?`民國 ${r.ym.slice(0,4)-1911} 年 ${+r.ym.slice(5)} 月`:r[k]===''||r[k]==null?'—':r[k]),s);
+ el('p',`訪案率 ${j.pct}　綜合評核：${j.res}${j.bad.length?'（未達標：'+j.bad.join('、')+'），次月全時進辦':'，取得或續享次月資格'}`,s);
+ if(r.stop)el('p','資格異動：'+r.stop,s);
+ el('p',`受評人員確認：${r.seen?'已確認 '+r.seen:'＿＿＿＿　日期：＿＿＿＿'}`,s);el('p',`直屬主管簽核：${r.sign?r.sign+' '+r.signDate:'＿＿＿＿　日期：＿＿＿＿'}`,s);el('p','紀錄：'+(r.log.join('；')||'—'),s);
+ act(s,'關閉考核表',()=>{s.hidden=true;document.body.classList.remove('pr')});s.scrollIntoView()}
+function home(){const s=$('#sum'),m=today().slice(0,7),a=recs.filter(r=>mine(r)&&r.ym===m),x=fx.filter(r=>mine(r)&&r.ym===m&&r.st!=='草稿'),n=x.filter(r=>judge2(r).res==='通過').length;s.textContent='';s.hidden=false;el('p',`本月（${m}）抽查 ${a.length} 件，待改善 ${a.filter(r=>r.res==='待改善').length} 件；考核通過 ${n} 人，未通過 ${x.length-n} 人（含待簽核）。`,s)}
+const xleave=()=>{$('#flex').hidden=$('#xf').hidden=true};
+$('#go2').onclick=()=>{leave();$('#perf').hidden=$('#ac').hidden=true;$('#flex').hidden=false;home();xdraw()};
+['#go','#go1','#acBtn','#out'].forEach(q=>$(q).addEventListener('click',()=>{xleave();if(q==='#out')$('#sum').hidden=true;else home()}));
+document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',home));
+['#xm','#xw','#xp'].forEach(q=>$(q).oninput=xdraw);$('#xadd').onclick=()=>xedit();
+$('#xcsv').onclick=async()=>{const esc=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+ const rows=[[...XF.map(x=>x[1]),'訪案率','結果','狀態','本人確認日','簽核人','簽核日','資格異動'],...xlist().map(r=>{const j=judge2(r);return[...XF.map(x=>r[x[0]]),j.pct,j.res,r.st,r.seen,r.sign,r.signDate,r.stop]})];
+ try{const d=await window.claude?.use('downloads');if(!d)throw 0;await d.save({filename:'彈性辦公考核.csv',data:'\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n')})}catch(e){$('#xmsg').textContent='未能匯出，請允許下載後再試一次。'}};
+</script>
+<script src="https://accounts.google.com/gsi/client"></script>
+<script>
+const CLIENT_ID='1000339248448-lun1rqdlpnpbcrer9gn9p6q13thbk00n.apps.googleusercontent.com',API='https://script.google.com/macros/s/AKfycbzlqKAJM6aaQZfRoyGb6RJsPXhfeZtJkncd4ji9pjRuGnUf1MOYrfhyMbJeV3_Ni-_FDQ/exec';
+let token,myName='',synced=null,busy=false,again=false,idle;
+const net=t=>$('#net').textContent=t;
+window.claude={use:async()=>({save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click()}})};
+async function api(action,extra){const r=await(await fetch(API,{method:'POST',body:JSON.stringify({token,action,...extra})})).json();if(!r.ok)throw Error(r.error);return r.data}
+const lists=()=>({perf:data,insp:recs,flex:fx,cfg:[cfg]});
+let cfg={_k:'inds'};
+const text=o=>JSON.stringify(o,(k,v)=>k==='_v'?undefined:v);
+function snap(){const m={};for(const[c,a]of Object.entries(lists()))for(const o of a){o._k=o._k||crypto.randomUUID();m[c+'|'+o._k]={c,o,s:text(o),v:o._v}}return m}
+const usnap=()=>new Map(users.map(u=>[u.code,u]));
+let ubase=new Map();
+async function load(){
+ const d=await api('load');
+ const fix=a=>a.map(o=>(o.id=o._k,o));
+ data=fix(d.perf);recs=fix(d.insp);fx=d.flex;users=d.users;
+ const c=d.cfg[0];if(c){inds=c.list;$('#ipart').value=c.part;cfg=c}else cfg={_k:'inds',list:inds,part:'0'};
+ const names=users.filter(u=>u.role==='個管').map(u=>u.name);
+ WORKERS.splice(0,WORKERS.length,...new Set([...names,...recs.map(r=>r.w),...fx.map(r=>r.w)]));
+ myName=d.me.name;synced=snap();ubase=usnap();
+}
+function redraw(){if(!$('#perf').hidden)render();if(!$('#insp').hidden){settings();draw()}if(!$('#flex').hidden)xdraw();if(!$('#ac').hidden)accounts();home()}
+async function sync(){
+ if(!synced)return;if(busy){again=true;return}busy=true;
+ try{
+  if(can()){cfg.list=inds;cfg.part=$('#ipart').value}
+  for(const[code,u]of ubase)if(!users.some(x=>x.code===code)){net('儲存中…');await api('removeUser',{code});ubase.delete(code)}
+  for(const u of users)if(!ubase.has(u.code)){net('儲存中…');await api('addUser',{user:u});ubase.set(u.code,u);if(u.role==='個管')WORKERS.push(u.name)}
+  const now=snap();
+  for(const k of new Set([...Object.keys(synced),...Object.keys(now)])){
+   const a=synced[k],b=now[k];if(a&&b&&a.s===b.s)continue;
+   if(k==='cfg|inds'&&!can())continue;
+   net('儲存中…');
+   const v=await api('save',{col:(a||b).c,key:k.split('|')[1],v:a&&a.v,data:b?JSON.parse(b.s):null});
+   if(b){b.o._v=v;if(b.c==='flex'&&b.o.st==='已核定'&&(!a||JSON.parse(a.s).st!=='已核定')){b.o.sign=myName;b.o.signDate=new Date().toLocaleDateString('sv')}synced[k]={...b,v,s:text(b.o)}}else delete synced[k];
+   net('已儲存 '+new Date().toLocaleTimeString());
+  }
+ }catch(e){alert('儲存失敗：'+e.message);try{await load();redraw();net('已重新載入雲端資料')}catch(x){location.reload()}}
+ busy=false;if(again){again=false;sync()}
+}
+['click','submit','change'].forEach(t=>document.addEventListener(t,()=>setTimeout(sync,0)));
+function rest(){clearTimeout(idle);idle=setTimeout(()=>location.reload(),15*60000)}
+['pointerdown','keydown','scroll'].forEach(t=>addEventListener(t,()=>token&&rest()));
+addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
+$('#out').onclick=()=>location.reload();
+const month=new Date().toLocaleDateString('sv').slice(0,7);['#m','#im','#xm'].forEach(s=>$(s).value=month);
+onload=()=>{google.accounts.id.initialize({client_id:CLIENT_ID,callback:async c=>{
+ token=c.credential;net('載入中…');
+ try{const w=await api('whoami');await load();role=w.role==='最高管理者'?'owner':w.role==='主管'?'boss':users[0].code;
+  $('#login').hidden=true;$('#home').hidden=false;$('#acBtn').hidden=!can();home();rest();net('已登入：'+w.role)}
+ catch(e){net('登入失敗：'+e.message)}
+}});google.accounts.id.renderButton($('#gbtn'),{theme:'outline'})};
+</script>
+</body>
+</html>
