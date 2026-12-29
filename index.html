@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雲端讀寫測試</title>
+<script src="https://accounts.google.com/gsi/client"></script>
+<style>body{font:16px/1.6 system-ui;max-width:600px;margin:auto;padding:16px}input,select,button{font:inherit;width:100%;margin:4px 0;padding:6px;box-sizing:border-box}pre{white-space:pre-wrap}</style>
+</head>
+<body>
+<h1>雲端讀寫測試（只用假資料）</h1>
+<div id="g"></div>
+<form id="f" hidden>
+<input name="code" placeholder="員工編號，例如 T001" required>
+<input name="name" placeholder="假姓名，例如 測試甲" required>
+<input name="email" type="email" placeholder="測試用 Gmail" required>
+<select name="role"><option>個管</option><option>主管</option></select>
+<button>寫入帳號</button><button type="button" id="list">讀取帳號清單</button>
+</form>
+<pre id="out"></pre>
+<script>
+const CLIENT_ID = '請貼上用戶端 ID';
+const API = '請貼上網頁應用程式網址（結尾是 /exec）';
+let token;
+const out = t => document.getElementById('out').textContent = typeof t === 'string' ? t : JSON.stringify(t, null, 2);
+async function call(action, extra) {
+  try {
+    const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ token, action, ...extra }) })).json();
+    out(r); return r;
+  } catch (e) { out('連線失敗，請檢查網址與部署設定'); return {}; }
+}
+onload = () => {
+  google.accounts.id.initialize({ client_id: CLIENT_ID, callback: async c => {
+    token = c.credential;
+    const r = await call('whoami');
+    f.hidden = !r.ok;
+  } });
+  google.accounts.id.renderButton(document.getElementById('g'), { theme: 'outline' });
+};
+const f = document.getElementById('f');
+f.onsubmit = e => { e.preventDefault(); call('addUser', { user: Object.fromEntries(new FormData(f)) }); };
+document.getElementById('list').onclick = () => call('listUsers');
+</script>
+</body>
+</html>
