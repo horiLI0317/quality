@@ -18,8 +18,8 @@
 </form>
 <pre id="out"></pre>
 <script>
-const CLIENT_ID = '請貼上用戶端 ID';
-const API = '請貼上網頁應用程式網址（結尾是 /exec）';
+const CLIENT_ID = '112849745318-4eo3vt9qoc9jq7uncp23cs13ua6rious.apps.googleusercontent.com';
+const API = 'https://script.google.com/macros/s/AKfycbzlqKAJM6aaQZfRoyGb6RJsPXhfeZtJkncd4ji9pjRuGnUf1MOYrfhyMbJeV3_Ni-_FDQ/exec';
 let token;
 const out = t => document.getElementById('out').textContent = typeof t === 'string' ? t : JSON.stringify(t, null, 2);
 async function call(action, extra) {
